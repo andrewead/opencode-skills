@@ -1,130 +1,203 @@
-# Google Cloud CLI (gcloud) Skill
+# GCP CLI Skill
 
-## Overview
+## Descripción
+Conexión CLI a Google Cloud Platform (GCP) para administrar proyectos, servicios y recursos.
 
-Use this skill to interact with Google Cloud Platform (GCP) via the official `gcloud` CLI: authentication, project management, resource auditing, and cleanup. Confirmed working against `andres.ramirez@equilibrio.agency` (GCP SDK 579.0.0).
+## Requisitos
+- Google Cloud SDK instalado (`brew install --cask google-cloud-sdk`)
+- Cuenta de Google Workspace con permisos en la organización
+- Autenticación completada (`gcloud auth login`)
 
-## Prerequisites
+## Configuración
 
-- `gcloud` CLI installed and up to date: `gcloud components update`
-- Active account configured (check with `gcloud auth list`)
+### Autenticación
+```bash
+# Login con cuenta Workspace
+gcloud auth login
 
-## Core Workflows
+# Configurar proyecto por defecto
+gcloud config set project PROJECT_ID
 
-### 1. Authentication
+# Verificar configuración actual
+gcloud config list
+```
 
-- **Login (interactive, browser):** `gcloud auth login`
-- **Set up Application Default Credentials (ADC):** `gcloud auth application-default login`
-- **List active accounts:** `gcloud auth list`
-- **Verify active config:** `gcloud config list`
-- **Print ADC access token:** `gcloud auth application-default print-access-token`
-- **Select account:** `gcloud config set account <EMAIL>`
+### Organización
+- **Organización:** equilibrio.agency
+- **ID:** 1002161996419
+- **Cuenta principal:** andres.ramirez@equilibrio.agency
 
-**Note:** If `gcloud projects list` fails with "Reauthentication failed. cannot prompt during non-interactive execution", re-run `gcloud auth login` (interactive) to refresh tokens.
+## Comandos Frecuentes
 
-### 2. Project Management
+### Listar Proyectos
+```bash
+# Listar todos los proyectos activos
+gcloud projects list --format="table(projectId,name,lifecycleState)"
 
-- **List all projects (ID, name, number):**
-  ```bash
-  gcloud projects list
-  ```
-- **Describe a project (org, state, create time):**
-  ```bash
-  gcloud projects describe <PROJECT_ID>
-  ```
-- **Get project ancestors / org hierarchy:**
-  ```bash
-  gcloud projects get-ancestors <PROJECT_ID>
-  gcloud projects get-ancestors-iam-policy <PROJECT_ID>
-  ```
-- **Get project IAM policy:**
-  ```bash
-  gcloud projects get-iam-policy <PROJECT_ID> --format=json
-  ```
-- **Create a project:**
-  ```bash
-  gcloud projects create <PROJECT_ID> --name="<NAME>"
-  ```
-- **Set active project:**
-  ```bash
-  gcloud config set project <PROJECT_ID>
-  ```
+# Listar proyectos por nombre
+gcloud projects list --filter="name:My Project" --format="table(projectId,name)"
 
-### 3. Resource Auditing (which projects are actually used)
+# Listar proyectos por estado
+gcloud projects list --filter="lifecycleState=ACTIVE" --format="table(projectId,name)"
+```
 
-For each project, inspect deployed resources to determine if it is active:
+### Verificar Permisos
+```bash
+# Ver owners de un proyecto
+gcloud projects get-iam-policy PROJECT_ID --format="table(bindings.members,bindings.role)" --filter="bindings.role:roles/owner"
 
-- **Compute Engine instances:**
-  ```bash
-  gcloud compute instances list --project=<PROJECT_ID>
-  ```
-- **Cloud Run services:**
-  ```bash
-  gcloud run services list --project=<PROJECT_ID>
-  ```
-- **Cloud SQL instances:**
-  ```bash
-  gcloud sql instances list --project=<PROJECT_ID>
-  ```
-- **Storage buckets:**
-  ```bash
-  gcloud storage buckets list --project=<PROJECT_ID>
-  ```
-- **Enabled APIs (count / inspect):**
-  ```bash
-  gcloud services list --enabled --project=<PROJECT_ID>
-  gcloud services list --enabled --project=<PROJECT_ID> --format="value(config.name)" | wc -l
-  ```
-- **GKE clusters:**
-  ```bash
-  gcloud container clusters list --project=<PROJECT_ID>
-  ```
-- **BigQuery datasets:**
-  ```bash
-  bq ls --project_id=<PROJECT_ID>
-  ```
-- **All resources via Cloud Asset Inventory (if enabled):**
-  ```bash
-  gcloud asset search-all-resources --scope=projects/<PROJECT_ID>
-  ```
+# Ver todos los permisos de un proyecto
+gcloud projects get-iam-policy PROJECT_ID --format="table(bindings.members,bindings.role)"
 
-**Recommended audit pattern** to flag empty/unused projects:
-1. `gcloud projects list` to enumerate all projects.
-2. For each project, count enabled services (`gcloud services list --enabled ... | wc -l`).
-3. Inspect high-signal resources: Firebase (`firebase.googleapis.com`), App Engine (`appengine.googleapis.com/Application`), Firestore (`firestore.googleapis.com/Database`), BigQuery datasets, and storage buckets.
-4. Projects with 0 enabled services and no resources are safe candidates for cleanup.
+# Ver permisos a nivel de organización
+gcloud organizations get-iam-policy ORG_ID --format="table(bindings.members,bindings.role)"
+```
 
-**Note:** "My First Project" or `sys-*` names are usually auto-created trial/sandbox projects. Empty projects often still have ~22 default APIs enabled (BigQuery/Storage/Datastore) but no actual datasets, tables, buckets, or apps — treat those as unused unless resources exist.
+### Servicios y Recursos
+```bash
+# Listar servicios habilitados
+gcloud services list --project=PROJECT_ID --format="table(config.name)"
 
-### 4. Cleanup & Deletion
+# Listar VMs
+gcloud compute instances list --project=PROJECT_ID --format="table(name,zone,status)"
 
-- **Delete a project (schedules deletion after 30 days):**
-  ```bash
-  gcloud projects delete <PROJECT_ID> --quiet
-  ```
-- **Restore a deleted project (within 30-day window):**
-  ```bash
-  gcloud projects undelete <PROJECT_ID>
-  ```
-- **Check lifecycle state (ACTIVE / DELETE_REQUESTED):**
-  ```bash
-  gcloud projects describe <PROJECT_ID>
-  ```
+# Listar buckets de Storage
+gcloud storage buckets list --project=PROJECT_ID --format="table(name,location)"
 
-### 5. Permissions & IAM
+# Listar instancias de Cloud SQL
+gcloud sql instances list --project=PROJECT_ID --format="table(name,databaseVersion,status)"
 
-- Projects under an **organization** (`gcloud projects describe` shows `parent.type: organization`) inherit IAM from org level; project-level policies may be empty.
-- **Deletion requires** `resourcemanager.projects.delete` permission (role `roles/resourcemanager.projectDeleter` / `roles/owner`).
-- If `gcloud projects delete` fails with "The caller does not have permission", the current account lacks the delete permission — an org admin must grant it via **Console > IAM & Admin > IAM** (Grant access to the account, role `Project Deleter` or `Owner`), or delete from the web console.
-- To check enabled services for Firebase/Analytics/reCAPTCHA hints:
-  ```bash
-  gcloud services list --enabled --project=<PROJECT_ID> | grep -iE "firebase|analytics|recaptcha"
-  ```
+# Listar servicios de App Engine
+gcloud app services list --project=PROJECT_ID
 
-## Troubleshooting & Notes
+# Listar servicios de Cloud Run
+gcloud run services list --project=PROJECT_ID --format="table(metadata.name,status.url)"
+```
 
-- **"Reauthentication failed":** run `gcloud auth login` interactively (re-auth prompt is non-interactive in scripts).
-- **"Default credentials were not found":** run `gcloud auth application-default login`.
-- **`gcloud bq datasets` invalid command:** use `bq ls --project_id=<PROJECT_ID>` instead.
-- **Empty IAM policy bindings** on an org-owned project is normal; permissions come from ancestors.
-- Deletion is always preferred to be reviewed with the user before executing; never delete projects without explicit user confirmation.
+### Firebase
+```bash
+# Listar aplicaciones Firebase
+gcloud firebase android apps list --project=PROJECT_ID
+gcloud firebase ios apps list --project=PROJECT_ID
+gcloud firebase web apps list --project=PROJECT_ID
+
+# Ver configuración de Firebase
+gcloud firebase projects:list --project=PROJECT_ID
+```
+
+### Billing
+```bash
+# Listar cuentas de billing
+gcloud billing accounts list
+
+# Verificar billing de un proyecto
+gcloud billing accounts list --project=PROJECT_ID
+
+# Vincular proyecto a billing
+gcloud billing accounts projects link PROJECT_ID --billing-account=BILLING_ACCOUNT_ID
+```
+
+### Eliminar Proyectos
+```bash
+# ⚠️ OPERACIÓN IRREVERSIBLE - Borra el proyecto permanentemente
+gcloud projects delete PROJECT_ID
+
+# Verificar estado de eliminación
+gcloud projects list --filter="lifecycleState=DELETE_REQUESTED" --format="table(projectId,name)"
+```
+
+## Scripts Útiles
+
+### Revisión Completa de Proyectos
+```bash
+#!/bin/bash
+# Script para revisar todos los proyectos
+
+PROJECTS=(
+  "proyecto-1"
+  "proyecto-2"
+  "proyecto-3"
+)
+
+for project in "${PROJECTS[@]}"; do
+  echo "=== $project ==="
+  echo "Owner:"
+  gcloud projects get-iam-policy $project --format="table(bindings.members,bindings.role)" --filter="bindings.role:roles/owner" 2>/dev/null
+  echo "Servicios:"
+  gcloud services list --project=$project --format="table(config.name)" 2>/dev/null | head -10
+  echo "VMs:"
+  gcloud compute instances list --project=$project --format="table(name,status)" 2>/dev/null | head -5
+  echo "Buckets:"
+  gcloud storage buckets list --project=$project --format="table(name)" 2>/dev/null | head -5
+  echo ""
+done
+```
+
+### Verificar Proyectos Sin Uso
+```bash
+#!/bin/bash
+# Script para identificar proyectos sin recursos
+
+for project in $(gcloud projects list --format="value(projectId)" --filter="lifecycleState=ACTIVE"); do
+  echo "=== $project ==="
+  
+  # Verificar si tiene servicios habilitados
+  services=$(gcloud services list --project=$project --format="value(config.name)" 2>/dev/null | wc -l)
+  
+  # Verificar si tiene VMs
+  vms=$(gcloud compute instances list --project=$project --format="value(name)" 2>/dev/null | wc -l)
+  
+  # Verificar si tiene buckets
+  buckets=$(gcloud storage buckets list --project=$project --format="value(name)" 2>/dev/null | wc -l)
+  
+  if [ $services -eq 0 ] && [ $vms -eq 0 ] && [ $buckets -eq 0 ]; then
+    echo "⚠️ PROYECTO SIN RECURSOS - Candidato para eliminación"
+  else
+    echo "✅ Proyecto con recursos (Servicios: $services, VMs: $vms, Buckets: $buckets)"
+  fi
+  echo ""
+done
+```
+
+## Mejores Prácticas
+
+1. **Nomenclatura:** Usar nombres descriptivos para proyectos (ej: `equilibrio-app-prod`)
+2. **Permisos:** Asignar permisos mínimos necesarios
+3. **Billing:** Monitorear costos regularmente
+4. **Limpieza:** Revisar y eliminar proyectos sin uso periódicamente
+5. **Documentación:** Mantener registro de proyectos y su propósito
+
+## Solución de Problemas
+
+### Error: "does not have permission"
+```bash
+# Verificar permisos actuales
+gcloud auth list
+gcloud config get-value account
+
+# Cambiar de cuenta si es necesario
+gcloud auth login
+```
+
+### Error: "project not found"
+```bash
+# Verificar que el proyecto existe
+gcloud projects describe PROJECT_ID
+
+# Verificar acceso a la organización
+gcloud organizations list
+```
+
+### Error: "billing account not found"
+```bash
+# Verificar cuentas de billing disponibles
+gcloud billing accounts list
+
+# Verificar si el proyecto tiene billing vinculado
+gcloud billing accounts list --project=PROJECT_ID
+```
+
+## Referencias
+- [Documentación oficial de gcloud](https://cloud.google.com/sdk/gcloud/reference)
+- [Google Cloud IAM](https://cloud.google.com/iam/docs)
+- [Firebase CLI](https://firebase.google.com/docs/cli)
