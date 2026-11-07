@@ -1,3 +1,8 @@
+---
+name: gcp-cli
+description: Conexión CLI a Google Cloud Platform (GCP) para administrar proyectos, servicios y recursos.
+---
+
 # GCP CLI Skill
 
 ## Descripción

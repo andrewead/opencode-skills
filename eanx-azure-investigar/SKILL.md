@@ -43,6 +43,51 @@ az account show --query "{Name:name, SubscriptionId:id, State:state, User:user.n
 
 ---
 
+## VPN Connections (Split Tunneling)
+
+Both EANx VPNs are configured in NetworkManager with **split tunneling** (`ipv4.never-default yes`): only the resources behind the VPN go through `tun0`/`tun1`; internet traffic uses the normal WiFi/LAN connection.
+
+| Connection | Server | VPN Subnet | Routed Resources | Notes |
+|------------|--------|------------|------------------|-------|
+| **EANx Prod** | `40.76.188.65:1194` (OpenVPN TLS) | `10.8.0.0/24` | `172.18.142.5/32` (DB Prod) | DB Prod is VPN-only |
+| **EANx Dev** | `20.230.16.216:1194` (OpenVPN TLS) | `10.8.0.0/24` | *(none — DB Dev is public)* | DB Dev reachable without VPN |
+
+> Both VPNs use the **same subnet** `10.8.0.0/24` — connecting both simultaneously is possible but ambiguous for intra-VPN traffic; prefer connecting one at a time.
+
+### Connect / Disconnect
+
+```bash
+# Connect (choose one)
+nmcli connection up "EANx Prod"
+nmcli connection up "EANx Dev"
+
+# Disconnect
+nmcli connection down "EANx Prod"
+nmcli connection down "EANx Dev"
+
+# Status
+nmcli connection show --active | grep -i eanx
+ip route | grep tun
+```
+
+### Certificates
+
+| VPN | CA / Cert / Key / tls-crypt |
+|-----|------------------------------|
+| EANx Prod | `/home/rambar/.cert/nm-openvpn/eanx-{ca,cert,key,tls-crypt}.pem` |
+| EANx Dev | `/home/rambar/.cert/nm-openvpn/dev-eanx-{ca,cert,key,tls-crypt}.pem` |
+
+Keys are **unencrypted** (no passphrase). Source profiles: `~/Documents/Equilibrio/EAN/vpn/{prod,dev}-eanx.ovpn`.
+
+### Add a new VPN-only resource
+
+```bash
+nmcli connection modify "EANx Prod" +ipv4.routes "<IP>/32"
+nmcli connection down "EANx Prod" && nmcli connection up "EANx Prod"
+```
+
+---
+
 ## Environments
 
 | Environment | Cluster Name | Resource Group | Location | K8s Version | Nodes | VM Size |
@@ -240,6 +285,9 @@ kubectl get pods -A | grep -E "CrashLoop|Error|Pending"
 | kubectl not found | `az aks install-cli` |
 | Token expired | `az account get-access-token --resource https://management.azure.com` |
 | Context not found | `az aks get-credentials --resource-group <rg> --name <cluster> --overwrite-existing` |
+| VPN fails to connect | Verify cert files exist in `~/.cert/nm-openvpn/` (see VPN section above) |
+| VPN connected but no internet | Verify `ipv4.never-default yes` and default route via WiFi/LAN |
+| VPN-only resource unreachable | Add its IP with `nmcli connection modify "EANx Prod" +ipv4.routes "<IP>/32"` and reconnect |
 
 ---
 

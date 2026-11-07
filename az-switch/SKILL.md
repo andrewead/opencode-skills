@@ -1,6 +1,6 @@
 ---
 name: az-switch
-description: Script interactivo para cambiar entre suscripciones de Azure CLI. Limpia sesiones existentes y permite seleccionar cualquiera de las 7 suscripciones disponibles (Equilibrio, Cloudpolar, EANx, Equilibrio Agencia Digital). USE FOR: switch subscription, change subscription, az switch, cambiar suscripción, seleccionar suscripción, login azure, az login. DO NOT USE FOR: managing resources (use specific az-cli skills), deploying (use deploy skills).
+description: "Script interactivo para cambiar entre suscripciones de Azure CLI. Limpia sesiones existentes y permite seleccionar cualquiera de las 7 suscripciones disponibles (Equilibrio, Cloudpolar, EANx, Equilibrio Agencia Digital). USE FOR: switch subscription, change subscription, az switch, cambiar suscripción, seleccionar suscripción, login azure, az login. DO NOT USE FOR: managing resources (use specific az-cli skills), deploying (use deploy skills)."
 ---
 
 # az-switch
