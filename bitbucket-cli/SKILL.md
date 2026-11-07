@@ -1,3 +1,8 @@
+---
+name: bitbucket-cli
+description: 'Interact with Bitbucket Cloud and Data Center using the bkt CLI. USE FOR: authentication, contexts, repositories, pull requests, PR checks, API debugging. DO NOT USE FOR: GitHub or GitLab operations (use github-gh-cli).'
+---
+
 # Bitbucket CLI (bkt) Skill
 
 ## Overview

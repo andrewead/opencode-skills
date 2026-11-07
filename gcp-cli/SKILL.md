@@ -1,3 +1,8 @@
+---
+name: gcp-cli
+description: 'Manage Google Cloud Platform projects, IAM, services, VMs, storage, Cloud SQL, App Engine, Cloud Run, Firebase, and billing using gcloud. USE FOR: GCP administration and resource inspection. DO NOT USE FOR: Azure or AWS resources.'
+---
+
 # GCP CLI Skill
 
 ## Descripción
